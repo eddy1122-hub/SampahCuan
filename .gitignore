@@ -1,0 +1,7 @@
+# Data login database (berbeda di laptop dan hosting) — jangan di-upload
+config/database.php
+
+# Foto bukti misi yang diunggah pengguna
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
