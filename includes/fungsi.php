@@ -83,7 +83,12 @@ function ambil_semua($koneksi, $sql, $tipe = '', $params = [])
         mysqli_stmt_bind_param($stmt, $tipe, ...$params);
     }
     mysqli_stmt_execute($stmt);
-    return mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+       $hasil = mysqli_stmt_get_result($stmt);
+    $data = [];
+    while ($baris = mysqli_fetch_assoc($hasil)) {
+        $data[] = $baris;
+    }
+    return $data;
 }
 
 // Jalankan INSERT / UPDATE / DELETE
