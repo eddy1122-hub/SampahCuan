@@ -64,15 +64,38 @@ function wajib_login($role = null)
     }
 }
 
+// Ambil semua baris hasil prepared statement sebagai array asosiatif.
+// Tidak memakai mysqli_stmt_get_result() agar jalan juga di hosting
+// yang PHP-nya tanpa driver mysqlnd.
+function baca_hasil($stmt)
+{
+    $meta = mysqli_stmt_result_metadata($stmt);
+    if (!$meta) {
+        return [];
+    }
+    $baris = [];
+    $ikat  = [];
+    while ($kolom = mysqli_fetch_field($meta)) {
+        $baris[$kolom->name] = null;
+        $ikat[] = &$baris[$kolom->name];
+    }
+    mysqli_stmt_bind_result($stmt, ...$ikat);
+    $data = [];
+    while (mysqli_stmt_fetch($stmt)) {
+        $salinan = [];
+        foreach ($baris as $nama => $nilai) {
+            $salinan[$nama] = $nilai;
+        }
+        $data[] = $salinan;
+    }
+    return $data;
+}
+
 // Ambil satu baris data dengan prepared statement
 function ambil_satu($koneksi, $sql, $tipe = '', $params = [])
 {
-    $stmt = mysqli_prepare($koneksi, $sql);
-    if ($tipe !== '') {
-        mysqli_stmt_bind_param($stmt, $tipe, ...$params);
-    }
-    mysqli_stmt_execute($stmt);
-    return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    $data = ambil_semua($koneksi, $sql, $tipe, $params);
+    return $data ? $data[0] : null;
 }
 
 // Ambil banyak baris data
@@ -83,11 +106,9 @@ function ambil_semua($koneksi, $sql, $tipe = '', $params = [])
         mysqli_stmt_bind_param($stmt, $tipe, ...$params);
     }
     mysqli_stmt_execute($stmt);
-       $hasil = mysqli_stmt_get_result($stmt);
-    $data = [];
-    while ($baris = mysqli_fetch_assoc($hasil)) {
-        $data[] = $baris;
-    }
+    mysqli_stmt_store_result($stmt);
+    $data = baca_hasil($stmt);
+    mysqli_stmt_close($stmt);
     return $data;
 }
 
